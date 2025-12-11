@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Resume Screener</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: #f4f6f9;
+        }
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .score-badge {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-weight: bold;
+        }
+        .score-high { background: #d4edda; color: #155724; }
+        .score-medium { background: #fff3cd; color: #856404; }
+        .score-low { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary mb-4">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="fas fa-chart-line"></i> Resume Screening Dashboard
+            </span>
+            <a href="/" class="btn btn-light">
+                <i class="fas fa-upload"></i> Upload New Resume
+            </a>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted">Total Resumes</h6>
+                            <div class="stat-value">{{ stats.total_resumes }}</div>
+                        </div>
+                        <i class="fas fa-file-alt fa-3x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted">Avg Match Score</h6>
+                            <div class="stat-value">{{ stats.avg_match_score }}%</div>
+                        </div>
+                        <i class="fas fa-bullseye fa-3x text-success"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted">Top Skills Found</h6>
+                            <div class="stat-value">{{ stats.top_skills|length }}</div>
+                        </div>
+                        <i class="fas fa-code fa-3x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Skills Chart -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="table-container">
+                    <h5><i class="fas fa-chart-bar"></i> Most Frequent Skills</h5>
+                    <hr>
+                    <canvas id="skillsChart" height="80"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumes Table -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="table-container">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5><i class="fas fa-table"></i> Recent Resume Submissions</h5>
+                        <input type="text" id="searchInput" class="form-control w-25" 
+                               placeholder="Search candidates...">
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="resumesTable">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Candidate Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Skills</th>
+                                    <th>Experience</th>
+                                    <th>Match Score</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for resume in resumes %}
+                                <tr>
+                                    <td>{{ resume.id }}</td>
+                                    <td><strong>{{ resume.candidate_name }}</strong></td>
+                                    <td>{{ resume.email or 'N/A' }}</td>
+                                    <td>{{ resume.phone or 'N/A' }}</td>
+                                    <td>{{ resume.total_skills }}</td>
+                                    <td>{{ resume.experience_years }} yrs</td>
+                                    <td>
+                                        {% if resume.match_score > 0 %}
+                                            <span class="score-badge {% if resume.match_score >= 70 %}score-high{% elif resume.match_score >= 50 %}score-medium{% else %}score-low{% endif %}">
+                                                {{ resume.match_score }}%
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ resume.uploaded_at.strftime('%Y-%m-%d') if resume.uploaded_at else 'N/A' }}</td>
+                                    <td>
+                                        <a href="/results/{{ resume.id }}" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if resumes|length == 0 %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <p>No resumes uploaded yet.</p>
+                        <a href="/" class="btn btn-primary">Upload First Resume</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        // Skills Chart
+        const ctx = document.getElementById('skillsChart');
+        const topSkills = {{ stats.top_skills|tojson }};
+        
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: topSkills.map(s => s[0]),
+                datasets: [{
+                    label: 'Frequency',
+                    data: topSkills.map(s => s[1]),
+                    backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                    borderColor: 'rgba(102, 126, 234, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keyup', function() {
+            const searchValue = this.value.toLowerCase();
+            const rows = document.querySelectorAll('#resumesTable tbody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchValue) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>
